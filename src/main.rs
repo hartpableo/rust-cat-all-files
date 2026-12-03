@@ -1,43 +1,30 @@
-use std::env;
-use std::error::Error;
 use std::fs;
-use std::process;
+use std::path::PathBuf;
+use std::error::Error;
 
-fn main() {
-    let args: Vec<String> = env::args().collect();
-    let config = Config::build(&args).unwrap_or_else(|err| {
-        println!("Problem parsing arguments: {err}");
-        process::exit(1);
-    });
+/// A program that reads all files in the current directory with file names as labels
 
-    if let Err(e) = run(config) {
-        println!("Application error: {e}");
-        process::exit(1);
+fn main() -> Result<(), Box<dyn Error>> {
+    let files = get_files()?;
+    for file in files {
+        println!("File: {}", file.display());
     }
-}
-
-fn run(config: Config) -> Result<(), Box<dyn Error>> {
-    let contents = fs::read_to_string(config.file_path)?;
-
-    println!("{contents}");
 
     Ok(())
 }
 
-struct Config {
-    file_path: String,
-}
+fn get_files() -> Result<Vec<PathBuf>, Box<dyn Error>> {
+    let mut files = Vec::new();
 
-impl Config {
-    fn build(args: &[String]) -> Result<Config, &'static str> {
-        if args.len() < 2 {
-            return Err("Not enough arguments");
+    for entry in fs::read_dir(".")? {
+        let entry = entry?;
+        let path = entry.path();
+
+        // Filter out subdirectories
+        if path.is_file() {
+            files.push(path);
         }
-
-        let file_path = &args[1];
-
-        Ok(Config {
-            file_path: String::from(file_path),
-        })
     }
+
+    Ok(files)
 }
